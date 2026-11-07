@@ -1,6 +1,6 @@
 Dye is Overworld's app for colour: palettes saved as swatches, the desktop's [[Themes]] previewed and applied, and the profile picture the shell shows. Its code lives in `apps/Dye`; it runs as `overworld:dye`.
 
-![Dye showing the warden theme](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/docs/screenshots/dye.png)
+![Dye showing the warden theme](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/.github/assets/screenshots/dye.png)
 
 The window has three pages, picked by chips in the title bar or by Ctrl+1, Ctrl+2 and Ctrl+3, which are also in the command palette (`DyeView.axaml.cs`, see [[Desktop]]).
 

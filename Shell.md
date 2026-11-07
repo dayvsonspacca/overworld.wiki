@@ -8,7 +8,7 @@ The shell is Overworld's desktop: the wallpaper, the taskbar, the start menu, th
 
 ## Taskbar and start menu
 
-![The start menu](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/docs/screenshots/start-menu.png)
+![The start menu](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/.github/assets/screenshots/start-menu.png)
 
 `taskbar/Taskbar.qml` is a bar along the bottom with the start button, the open windows grouped by app, and a status button on the right. Pinned apps come first in the task list; hovering a task shows a window preview, and a right click opens its menu.
 
@@ -18,7 +18,7 @@ Pins belong to the daemon. `apps/PinList.qml` asks for them with `pins-list` for
 
 ## Control center
 
-![The control center](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/docs/screenshots/control-center.png)
+![The control center](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/.github/assets/screenshots/control-center.png)
 
 The status button opens `control/ControlCenter.qml` on one of its pages, picked from a rail: General (quick tiles for wired, Wi‑Fi and night light, battery, volume and media), Wi‑Fi, Sound, Notices, Agenda (a calendar) and the system tray. Clicking the page already open closes it.
 

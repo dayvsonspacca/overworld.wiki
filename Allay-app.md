@@ -1,6 +1,6 @@
 Allay is where you hire the agents every app can use: you see whether each one is ready on this machine, choose how it starts and how much of your plan it has used. It lives in `apps/Allay` and is built on the [[Allay]] part.
 
-![Allay with Claude Code hired](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/docs/screenshots/allay.png)
+![Allay with Claude Code hired](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/.github/assets/screenshots/allay.png)
 
 ## Hiring for every app
 
