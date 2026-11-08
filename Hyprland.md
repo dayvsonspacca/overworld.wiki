@@ -29,7 +29,7 @@ Each file in `config/hypr/modules` does one thing:
 - **`input.lua`**: keyboard layout (`br`, `abnt2` by default), numlock on, focus follows the mouse, natural scrolling on touchpads, and a three-finger horizontal swipe between workspaces.
 - **`general.lua`**: gaps, a 2 px border, the dwindle layout, rounding, shadow and blur. The border colours come from the theme: a gradient from `accentLight` to `accent` on the active window, `border` on the others.
 - **`theme.lua`**: reads `~/.config/overworld/theme.json` and returns `theme.color(role)`, which turns a `#RRGGBB` or `#AARRGGBB` hex into Hyprland's `rgba(...)`. It reads the file once, when the config loads; the [[Shell]] runs `hyprctl reload` when the [[Beacon]] signals a new theme. See [[Themes]].
-- **`animations.lua`**: curves and animations for windows, layers, fades and workspaces.
+- **`animations.lua`**: curves and animations for windows, layers, fades and workspaces. Layers fade in over about 100 ms, so the menu and the control center feel immediate.
 - **`binds.lua`**: the keys (below).
 - **`switcher.lua`**: Alt+Tab, written in Lua. Holding Alt, Tab and Shift+Tab step through the windows in the order they were last focused; letting go of Alt ends the switch (a timer polls the key with `hl.is_key_down`), and Alt+Escape goes back to where you started.
 - **`rules.lua`**: window rules (no app may maximise itself, a fix for XWayland drags, picture-in-picture floats pinned in the corner) and blur behind the shell's `overworld:taskbar`, `overworld:menu` and `overworld:control` layers.
@@ -39,20 +39,20 @@ Each file in `config/hypr/modules` does one thing:
 
 ## Binds that reach the shell
 
-The shell answers IPC calls (see [[Shell]]), and `binds.lua` reaches it with `qs -p <shell> ipc call`. The shell's folder is `$OVERWORLD_SHELL`, or `~/.config/quickshell/overworld`, the same one the daemon uses.
+The shell answers IPC calls (see [[Shell]]), and `binds.lua` reaches it with `qs -p <shell> ipc call`. The shell's folder is `$OVERWORLD_SHELL`, or `~/.config/quickshell/overworld`, the same one the daemon uses. The start menu is the exception: `hl.dsp.global` hands Super straight to the shell's `overworld:menu` global shortcut, since starting `qs` on every press made the menu slow to open.
 
 ```lua
 local shell = os.getenv("OVERWORLD_SHELL") or (config .. "/quickshell/overworld")
 local ipc = "qs -p " .. shell .. " ipc call "
 
-hl.bind(mod .. " + Super_L", hl.dsp.exec_cmd(ipc .. "menu toggle"), { release = true })
+hl.bind(mod .. " + Super_L", hl.dsp.global("overworld:menu"), { release = true })
 hl.bind(mod .. " + A",       hl.dsp.exec_cmd(ipc .. "control toggle"))
 hl.bind(mod .. " + L",       hl.dsp.exec_cmd(ipc .. "lock lock"))
 ```
 
 | Keys | Shell call |
 |---|---|
-| Super, pressed and released alone | `menu toggle` |
+| Super, pressed and released alone | the `overworld:menu` global shortcut |
 | Super+A | `control toggle` |
 | Super+L, or the screensaver key | `lock lock` |
 | Print, or Super+Shift+S | `capture open` |

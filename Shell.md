@@ -12,7 +12,7 @@ The shell is Overworld's desktop: the wallpaper, the taskbar, the start menu, th
 
 `taskbar/Taskbar.qml` is a bar along the bottom with the start button, the open windows grouped by app, and a status button on the right. Pinned apps come first in the task list; hovering a task shows a window preview, and a right click opens its menu.
 
-`menu/StartMenu.qml` holds every installed app in a list with a search box, a grid of pinned apps, and a footer with your name and picture and the session actions: Lock, Sign out, Sleep, Restart and Shut down.
+`menu/StartMenu.qml` holds every installed app in a list with a search box, a grid of pinned apps, and a footer with your name and picture and the session actions: Lock, Sign out, Sleep, Restart and Shut down. It is built once and only shown or hidden, so it opens without building its list and icons again; hiding it clears the search and scrolls back to the top.
 
 Pins belong to the daemon. `apps/PinList.qml` asks for them with `pins-list` for a place, `menu` or `taskbar`, and changes them with `pins-add` and `pins-remove`, over the daemon's socket (`daemon/Daemon.qml`).
 
@@ -41,7 +41,7 @@ The Bell's toasts come first, at most three toasts show at once, and none show w
 
 ## IPC
 
-Each part that something outside can open has an `IpcHandler`. [[Hyprland]]'s binds call them:
+Each part that something outside can open has an `IpcHandler`. [[Hyprland]]'s binds call them, except the start menu's: Super reaches it through a global shortcut, `overworld:menu`, a `GlobalShortcut` in `taskbar/Taskbar.qml` that Hyprland triggers over Wayland without starting a process, which saves about 70 ms on each press. Its IPC call still works from a terminal.
 
 | Call | Does |
 |---|---|
