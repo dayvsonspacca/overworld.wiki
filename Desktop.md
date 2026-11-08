@@ -15,6 +15,20 @@ return DesktopHost.Run(app, frame =>
 
 `DesktopHost` builds a 960×640 window without system decorations, puts the title bar on top and the content below it, with the command palette laid over the content. It prefers Wayland, with the app's name as its app id, and turns off Avalonia's IBus integration unless `AVALONIA_IM_MODULE` is set, so dead keys like á and õ compose.
 
+## Leaving
+
+On Wayland a window stays on screen until its process exits, even once it is closed, so anything an app does after its window closes leaves a dead window there that Hyprland calls not responding. What an app must do before it goes, it adds to its frame's `Leaving` (`Frame.cs`):
+
+```csharp
+frame.Leaving.Add(async token =>
+{
+    await ringer.WithdrawAllAsync(token);
+    workshop.CloseAll();
+});
+```
+
+When the window is asked to close, `DesktopHost` holds it open, still answering, runs everything in `Leaving` at once and closes it when all of it is done, or after two seconds at most, cancelling the token. With nothing in `Leaving`, the window closes at once.
+
 ## The title bar
 
 `Windowing/TitleBar.cs` shows the app's icon and its `Title` (the app's name, capitalised, from `AppIdentity`), with an optional `Subtitle`. An app can bind a new title; the window's title follows it. `Leading` and `Trailing` take any content, so each app adds its own buttons: Dye puts three chips on the right, Crafter binds title and subtitle to what it shows (the open chat, the project or Preferences) and adds a toggle for the chats list on the left.

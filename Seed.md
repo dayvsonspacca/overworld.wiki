@@ -69,7 +69,9 @@ An unknown name fails with `seed.unknown_theme` and lists the themes there are. 
 
 ## Publishing the daemon and the apps
 
-`PublishStep` runs `dotnet publish` in Release, as a single file that uses the installed .NET (`--self-contained false`). It publishes into `<destination>.new` first and only replaces the old copy once the publish succeeds, so a failed build leaves the installed one working.
+`PublishStep` runs `dotnet publish` in Release, as a single file that uses the installed .NET (`--self-contained false`), compiled ready to run so the apps open fast. It publishes into `<destination>.new` first and only replaces the old copy once the publish succeeds, so a failed build leaves the installed one working.
+
+Compiling ready to run takes about a minute per program, and starts over every time however little changed. So Seed only publishes a program whose code changed (`Steps/Fingerprint.cs`): it hashes the paths and contents of every file that goes into it, its project and every project it references through `ProjectReference`, leaving out `bin/` and `obj/`, along with `Directory.Build.props`, `Directory.Build.rsp`, `Directory.Packages.props` and `global.json`. The hash is kept as `.fingerprint` in the published folder; when it matches, the step says the program was kept unchanged. A change to an app republishes that app, a change to a project several share, like `Overworld.Desktop`, republishes each that uses it, and a run with nothing changed takes seconds. Delete a program's `.fingerprint` to have it published again.
 
 - The [[Daemon]] goes to `~/.local/share/overworld/bin`, linked as `~/.local/bin/overworld`.
 - Each app (Dye, Crafter, Allay, Painting) goes to `~/.local/share/overworld/apps/<app>`, linked as `~/.local/bin/overworld:<app>`, which is the app's command (`AppIdentity.Command`).
