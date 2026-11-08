@@ -1,4 +1,4 @@
-`src/Overworld.Desktop` is what every Overworld app window shares: the frame around it, the controls and their styles, the command palette, and the theme. An app built on it only brings its own content; the [[Crafter|Crafter app]], the [[Allay|Allay app]] and the [[Dye|Dye app]] all start the same way.
+`src/Overworld.Desktop` is what every Overworld app window shares: the frame around it, the controls and their styles, the command palette, and the theme. An app built on it only brings its own content; the [[Crafter|Crafter app]], the [[Allay|Allay app]], the [[Dye|Dye app]] and the [[Painting|Painting app]] all start the same way.
 
 ## Starting a window
 
@@ -49,6 +49,18 @@ frame.Commands.Add("Themes", Window, () => dye.ShowThemesCommand.Execute(null), 
 ```
 
 `Shortcut.Of` parses keys like `Ctrl+Shift+N`, and allows two steps, like `Ctrl+K Ctrl+O`. The `Keymap` runs the matching command when its keys are pressed, waiting for the second step when a command has one. Keys are ignored while the palette is open or a modal that can't be dismissed is showing.
+
+## The item frame
+
+`Framing/ItemFrame.cs` shows one app's thing inside another, like a painting in a Crafter chat (see [[How an app opens inside another]]). It is a card: a header with a chip naming the app that lends the thing (`Source`), its `Title` and an expand button, shown only when `ExpandCommand` is set; below, the `Item` on a stage of fixed height, `StageHeight`, 320 by default.
+
+The item lives only while the frame is seen, since a lent web page costs a process of its own:
+
+- placed in sight, the frame shows its item at once; scrolled into sight, it waits for the scrolling to pause (150 ms, or a few times that while scrolling on slowly), so frames only flicked past never come alive. It counts as seen up to `Reach`, 240 px, out of the viewport;
+- out of sight for a second, or hidden with something that holds it, it lets the item go and shows only its surface;
+- `IsSeen` says which, and binds one way to the source, so what the frame shows can follow it.
+
+The wheel over a frame scrolls the scroll viewer that holds it rather than the item, so a live page never traps the scrolling as it passes under the pointer.
 
 ## The agent icon
 

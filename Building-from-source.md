@@ -47,7 +47,7 @@ Seed first looks for `Overworld.slnx` in the current folder and the folders abov
 2. **Config links.** Links `config/hypr`, `config/quickshell/overworld`, `config/kitty/kitty.conf`, `config/starship/starship.toml` and `config/overworld/themes` into `~/.config`, and `config/zsh/zshrc` to `~/.zshrc`. A link that already points at the right place is left alone; if a real file or folder is in the way, Seed stops and asks you to move it.
 3. **Theme.** Links `~/.config/overworld/theme.json` to a theme file. Without `--theme`, the theme you wear now stays, or `amethyst` on a new machine; the variant, dark or light, is kept either way. See [[Themes]].
 4. **The daemon.** Publishes `src/Overworld.Daemon` (Release, single file, framework-dependent) into `~/.local/share/overworld/bin` and links `~/.local/bin/overworld` to it. See [[Daemon]].
-5. **The apps.** For Dye, Crafter and Allay in turn: publishes the app into `~/.local/share/overworld/apps/<app>`, writes its desktop entry with its icon into `~/.local/share/applications`, and links `~/.local/bin/overworld:<app>`.
+5. **The apps.** For Dye, Crafter, Allay and Painting in turn: publishes the app into `~/.local/share/overworld/apps/<app>`, writes its desktop entry with its icon into `~/.local/share/applications`, and links `~/.local/bin/overworld:<app>`.
 
 Publishing goes into a `.new` folder first and only replaces the old one when `dotnet publish` succeeds. Set `OVERWORLD_BIN` or `OVERWORLD_APPS` to put the daemon or the apps somewhere else.
 

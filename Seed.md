@@ -72,7 +72,7 @@ An unknown name fails with `seed.unknown_theme` and lists the themes there are. 
 `PublishStep` runs `dotnet publish` in Release, as a single file that uses the installed .NET (`--self-contained false`). It publishes into `<destination>.new` first and only replaces the old copy once the publish succeeds, so a failed build leaves the installed one working.
 
 - The [[Daemon]] goes to `~/.local/share/overworld/bin`, linked as `~/.local/bin/overworld`.
-- Each app (Dye, Crafter, Allay) goes to `~/.local/share/overworld/apps/<app>`, linked as `~/.local/bin/overworld:<app>`, which is the app's command (`AppIdentity.Command`).
+- Each app (Dye, Crafter, Allay, Painting) goes to `~/.local/share/overworld/apps/<app>`, linked as `~/.local/bin/overworld:<app>`, which is the app's command (`AppIdentity.Command`).
 
 Two variables move them elsewhere:
 

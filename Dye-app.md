@@ -55,11 +55,21 @@ Every operation is reached from the command line, from agents over MCP and from 
 
 If GTK or kitty fails, the theme is still applied and the error says which part was missed. The shell, Hyprland's borders and every open app answer the signal (see [[Shell]], [[Desktop]]). The open Dye window reloads its themes on `theme` or `themes`, and its profile on `profile`.
 
+## Lent to other apps
+
+Dye lends its palettes and themes, so an app can show one inside itself, like a palette in a [[Crafter|Crafter app]] chat (see [[How an app opens inside another]]). `DyeLender` (`Overworld.Apps.Dye.Presentation/Lending`) reads what an operation gave back with Dye's own records:
+
+- `{ name, colors }` is a palette, lent as a `PaletteLoan` keyed `dye:palette:<name>` and titled like `Sea · 5 colors`, with the same swatches as the Palettes page;
+- `{ name, dark, light }` is a theme, lent as a `ThemeLoan` keyed `dye:theme:<name>`, with its colours grouped by role as on the Themes page, in the variant worn, or dark when it isn't worn; its title says which, like `amethyst · dark · worn`.
+
+A palette with no colours, or one that doesn't read, lends nothing. `Overworld.Apps.Dye.Views` draws the loans: `PaletteLoanView`, a band per colour with its hex at the foot, and `ThemeLoanView`, each role a sample and its name.
+
 ## The code
 
 `apps/Dye` splits like the other apps:
 
 - `Overworld.Apps.Dye`: the operations and their stores, in `Palettes/`, `Themes/`, `Profiles/` and `Colors/`, built on [[Bedrock]], [[Beacon]] and [[Chest]]. `GtkSheet`, `KittyConf`, `GsettingsColorScheme` and `SignaledKitty` are what Apply touches outside Overworld.
-- `Overworld.Apps.Dye.Presentation`: the view models (`PalettesViewModel`, `ThemesViewModel`, `ProfileViewModel`), which only call operations.
+- `Overworld.Apps.Dye.Presentation`: the view models (`PalettesViewModel`, `ThemesViewModel`, `ProfileViewModel`), which only call operations, and the lender.
+- `Overworld.Apps.Dye.Views`: the views of what Dye lends, which other apps reference.
 - `Overworld.Apps.Dye.Desktop`: the Avalonia views and `Program.cs`, which builds the operations and hands them to `AppHost`. With no arguments it opens the window; `mcp` serves the operations to agents; otherwise it runs the operation named.
 - `Overworld.Apps.Dye.Tests` and `Overworld.Apps.Dye.Presentation.Tests`.

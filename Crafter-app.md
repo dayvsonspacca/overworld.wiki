@@ -35,7 +35,13 @@ var tools = toolbox.Admit(folder, ask, () => _ = KeptAsync(folder), title => cha
 var brief = await briefs.OfAsync(folder, [tools], cancellationToken);
 ```
 
-The brief's context is the summary, its rules the axioms and its skills the project's skills (`Sessions/ProjectBrief.cs`). The tool server, named `crafter`, serves `list-todos`, `show-library`, `list-chats`, `read-chat` and `show-picture`; `add-todo`, `complete-todo`, `remove-todo`, `edit-project`, `give-skill` and `save-skill`; `rename-chat`; and `propose-axiom`, `propose-axiom-removal` and `propose-summary`, which wait for the user to approve or decline in the chat. Each token is bound to the project's folder, so the agent never names the project, and every tool is free to use. When one of the writes succeeds, every open chat of the project is rebriefed.
+The brief's context is the summary, its rules the axioms and its skills the project's skills (`Sessions/ProjectBrief.cs`). The tool server, named `crafter`, serves `list-todos`, `show-library`, `list-chats`, `read-chat` and `show-picture`; [[Painting|Painting app]]'s `paint`; [[Dye|Dye app]]'s palettes and themes as `dye-list`, `dye-show`, `dye-themes-list` and `dye-themes-show` (another app's operation is served under its app's name with `Toolbox.Borrow`); `add-todo`, `complete-todo`, `remove-todo`, `edit-project`, `give-skill` and `save-skill`; `rename-chat`; and `propose-axiom`, `propose-axiom-removal` and `propose-summary`, which wait for the user to approve or decline in the chat. Each token is bound to the project's folder, so the agent never names the project, and every tool is free to use. When one of the writes succeeds, every open chat of the project is rebriefed.
+
+## Other apps in the chat
+
+What an act gives back can be another app's thing, and the chat shows it right under the act, drawn by that app (see [[How an app opens inside another]]). The `Timeline` reads a successful result as JSON and asks each lender in `Abilities.Lenders`, Painting's and Dye's, in turn; the first that knows the thing lends it, and a `LoanEntry` goes under the act. It works whether the agent used a Crafter tool, like `paint` or `dye-show`, or an app's own command in a terminal, like `overworld:painting paint`, as long as the result is the whole JSON. A thing with a key already in the chat is not shown again: a painting painted again by its id redraws in the frame it has.
+
+The entry is a [[Desktop]] `ItemFrame` whose item is the loan; `WorkbenchView.axaml` lists which view draws each kind of loan. Expanding it shows the same view over the whole conversation (`LoanStage`); Esc closes it, caught on its way down from the window, before the page or the message box can take it, since in the message box Esc stops the agent.
 
 ## Bells
 
@@ -66,7 +72,7 @@ The chat tools, the proposals and `show-picture` are only served to a chat's ses
 ## How the code is split
 
 - `Overworld.Apps.Crafter`: the logic, with no UI: projects, axioms, summaries, todos, the library, chats, the workshop, the bells and the operations. It references Allay, [[Bedrock]], [[Bell]], [[Chest]] and `Overworld.Mcp`.
-- `Overworld.Apps.Crafter.Presentation`: the view models, the timeline, markdown and highlighting, with no Avalonia.
-- `Overworld.Apps.Crafter.Desktop`: `Program.cs`, which wires it all with Claude Code, and the Avalonia views.
+- `Overworld.Apps.Crafter.Presentation`: the view models, the timeline, markdown and highlighting, with no Avalonia; it knows other apps only through [[Bedrock]]'s lending.
+- `Overworld.Apps.Crafter.Desktop`: `Program.cs`, which wires it all with Claude Code and the lenders, and the Avalonia views. It references the views of the apps that lend to it, `Overworld.Apps.Painting.Views` and `Overworld.Apps.Dye.Views`.
 
 The logic and the presentation each have a tests project.

@@ -1,4 +1,4 @@
-Bedrock is the core every other part is built on, `src/Overworld.Bedrock`. It knows nothing about sockets, windows or agents. It holds four things: operations, the catalog that names them, results and errors, and the one JSON shape they all speak.
+Bedrock is the core every other part is built on, `src/Overworld.Bedrock`. It knows nothing about sockets, windows or agents. It holds five things: operations, the catalog that names them, results and errors, the one JSON shape they all speak, and lending.
 
 ## Operations
 
@@ -85,5 +85,29 @@ Every door into an operation speaks JSON, and `BedrockJson` (`Json/BedrockJson.c
 ## Apps
 
 `AppIdentity` (`Apps/AppIdentity.cs`) names an app: `new AppIdentity("dye")` has the `Command` `overworld:dye`, the name its program is linked as on the PATH, and the `Title` `Dye`.
+
+## Lending
+
+An app can show another app's thing inside itself, like a painting in a Crafter chat. The two apps don't reference each other, so what they agree on lives here (`Lending/`):
+
+```csharp
+public interface ILoan : INotifyPropertyChanged
+{
+    string Key { get; }
+
+    string Source { get; }
+
+    string Title { get; }
+
+    bool IsLive { get; set; }
+}
+
+public interface ILender
+{
+    ILoan? Lend(JsonElement said);
+}
+```
+
+A lender gets what an operation gave back, read as JSON, and lends a loan when it knows one of its app's things in it. The `Key` names the thing across every loan of it, like `painting:<id>`, so a host shows it once; `IsLive` is set by the host while it shows the loan. See [[How an app opens inside another]].
 
 See [[How an operation travels]] for one operation followed through every part.

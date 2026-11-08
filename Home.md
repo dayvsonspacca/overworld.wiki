@@ -11,15 +11,16 @@ Parts are named after Minecraft blocks and mechanics; apps after ordinary items.
 **Getting started**
 - [[Building from source]]
 - [[How an operation travels]]
+- [[How an app opens inside another]]
 
 **Parts**
-- [[Bedrock]]: operations, results and errors; the core every part is built on
+- [[Bedrock]]: operations, results and errors, and lending; the core every part is built on
 - [[Chest]]: where Overworld keeps its data
 - [[Redstone]]: carries operations between processes
 - [[Beacon]]: signals what changed
 - [[Bell]]: notices that ask, kept until answered
 - [[Allay]]: agents, their sessions and their usage, with Claude Code as the first one
-- [[Desktop]]: what every app window shares
+- [[Desktop]]: what every app window shares, and the frame an app shows another's thing in
 - [[Daemon]]: the background process that keeps the shell alive and answers the desktop's operations
 - [[Seed]]: installs Overworld on an Arch machine
 
@@ -27,6 +28,7 @@ Parts are named after Minecraft blocks and mechanics; apps after ordinary items.
 - [[Crafter|Crafter app]]
 - [[Allay|Allay app]]
 - [[Dye|Dye app]]
+- [[Painting|Painting app]]
 
 **The desktop**
 - [[Shell]]
@@ -35,4 +37,4 @@ Parts are named after Minecraft blocks and mechanics; apps after ordinary items.
 
 ## Stack
 
-.NET and C#, Avalonia, Quickshell (QML), Hyprland with a Lua config, zsh.
+.NET and C#, Avalonia (with WebKitGTK for Painting), Quickshell (QML), Hyprland with a Lua config, zsh.
