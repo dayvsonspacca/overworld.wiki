@@ -73,11 +73,16 @@ public Task<Result<IReadOnlyList<Notice>>> CollectAsync(string from, Cancellatio
 
 `Ask.qml` draws the ask. Questions come one at a time, with a field for your own words and **Open**, **Skip** and **Next** / **Answer**. Buttons are drawn in their tone.
 
-## How Crafter uses it
+## How agents use it
 
-The [[Crafter|Crafter app]] rings when an agent waits on you (`apps/Crafter/Overworld.Apps.Crafter/Bells`). `RequestBell` turns the request into a notice from `crafter`:
+Every chat with an agent rings when the agent waits on you, through [[Allay]]'s `Bells/` (`src/Overworld.Allay/Bells`). `RequestBell` turns the request into a notice:
 
 - A **permission** becomes buttons titled like "Run a command?", with the subject it is about: **Deny** (danger), **Always allow** (when it can be remembered) and **Allow once** (primary).
 - An agent's **questions** become questions titled "A question".
 
-The context is the project and the chat, and the notice is `quiet` when that chat is on screen in a focused window. `Ringer` calls `bell-collect` on each `bell` signal. It turns a reply into the agent's decision, and an open into bringing that chat up. Crafter withdraws the notice when you answer in Crafter itself or the agent drops the request, and withdraws all it rang when it closes.
+`Ringer` rings as one sender, calls `bell-collect` on each `bell` signal, turns a reply into the agent's decision and an open into bringing the chat up. A notice is withdrawn when you answer in the chat itself or the agent drops the request.
+
+Who rings depends on who watches the chat (see [[How a chat works]]):
+
+- **The app showing it**: the [[Crafter|Crafter app]] rings from `crafter`, with the project and chat as context; [[Dye|Dye app]] and [[Painting|Painting app]] ring from `dye` and `painting`. The notice is `quiet` when that chat is on screen in a focused window. An app withdraws all it rang when it closes.
+- **Allay's service**, when no app watches the chat: it rings from `allay`, and an open runs the command the app left to bring the chat back, like `crafter summon <folder> <chat>`.

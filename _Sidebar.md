@@ -4,6 +4,7 @@
 - [[Building from source]]
 - [[How an operation travels]]
 - [[How an app opens inside another]]
+- [[How a chat works]]
 
 **Parts**
 - [[Bedrock]]
@@ -12,7 +13,7 @@
 - [[Beacon]]
 - [[Bell]]
 - [[Allay]]
-- [[Desktop]]
+- [[Web]]
 - [[Daemon]]
 - [[Seed]]
 

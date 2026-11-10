@@ -66,7 +66,7 @@ The object goes to `Operation.RunAsync`, which reads it into an `AddPin` first. 
 
 `overworld mcp` starts `McpHost` (`src/Overworld.Mcp/McpHost.cs`), which makes each operation an `OperationTool`. The tool's name and description are the operation's; its input schema is generated from the input record by `OperationSchema.Of`, with the same descriptions the CLI shows. When an agent calls `pins-add`, the tool passes its arguments to the same `Operation.RunAsync`, and the result comes back as text, or as an error with `isError` set.
 
-Apps that host their own agents, like the [[Crafter|Crafter app]], serve tools through `McpHttpHost` instead: a local HTTP endpoint where each caller is admitted with a token and sees only its own tools.
+`McpHost` can also be handed tools with **presets**, arguments filled in before the agent's, which the agent no longer sees in the schema, and **instructions** for the agent: `crafter tools <folder>` serves Crafter's tools that way, with the project's folder preset, so an agent can start it by command, over stdio, with Crafter closed. What needs an open window, like Crafter's proposals, is served through `McpHttpHost` instead: a local HTTP endpoint where each caller is admitted with a token and sees only its own tools. See [[How a chat works]].
 
 ## 5. Across the socket: Redstone
 

@@ -1,8 +1,8 @@
-An Overworld app can show another app's thing inside itself, alive: a painting from [[Painting|Painting app]] or a palette from [[Dye|Dye app]] right in a [[Crafter|Crafter app]] chat, drawn by the app it belongs to. This page follows one through every part.
+An Overworld app can show another app's thing inside itself, alive: a painting from [[Painting|Painting app]] or a palette from [[Dye|Dye app]] right in a [[Crafter|Crafter app]] chat, read from the app it belongs to and kept up to date by it. This page follows one through every part.
 
 ## Why not the other app's window
 
-On Wayland, one process can't put another's window inside its own; there is no XEmbed. So the app that owns a thing lends a **view** of it instead, and the host draws that view in its own window. The thing is the same, read from the owner's own store; the view is the owner's; the theme is the one every app wears.
+On Wayland, one process can't put another's window inside its own; there is no XEmbed. So the app that owns a thing **lends** it instead: it says what the thing is and how to read it again, and the host draws it in its own page. The thing is the same, read from the owner's own store; the theme is the one every app wears.
 
 ## Three pieces
 
@@ -16,8 +16,8 @@ On Wayland, one process can't put another's window inside its own; there is no X
   ```
 
   Apps only share Bedrock, so the contract lives there, with nothing of a window in it.
-- **The lenders**, in each app's presentation: `PaintingLender` lends paintings, `DyeLender` palettes and themes. Each app's views project draws its loans: `PaintingLoanView`, `PaletteLoanView`, `ThemeLoanView`.
-- **The item frame**, in [[Desktop]] (`Framing/ItemFrame.cs`): the card a host shows a loan in, naming the app that lends it, with the thing's title, an expand button and the lent view below.
+- **The lenders**, in each app's presentation: `PaintingLender` lends paintings, `DyeLender` palettes and themes. A loan is a view model like any other, so the [[Web]] mirror sends it to the host's page with its properties and commands.
+- **The drawing**, in the page: the kit's `ItemFrame` is the card a loan is shown in, naming the app that lends it, with the thing's title, its actions and an expand button; `LoanView` in `@overworld/chat` draws what is inside it by the loan's type: a painting in an `iframe`, a palette as bands, a theme as its roles.
 
 ## Following one palette
 
@@ -28,27 +28,27 @@ On Wayland, one process can't put another's window inside its own; there is no X
    ```
 
    Running `overworld:dye show --name Sea` in a terminal gives back the same, and works the same from here on.
-2. The act's result reaches the chat's `Timeline`, which reads it as JSON once and asks each lender in turn. Painting's doesn't know it; Dye's does, and lends a `PaletteLoan` keyed `dye:palette:Sea`.
-3. The timeline puts a `LoanEntry` right under the act. If a loan with that key is already in the chat, it puts nothing, so a thing is shown once however often it comes back; a painting painted again by its id redraws in the frame it already has.
-4. The chat's view shows the entry in an `ItemFrame` with `Dye` and `Sea · 5 colors` in its header. Inside, a `ContentControl` shows the loan, and the `DataTemplates` Crafter's window lists pick the lending app's view for it: `PaletteLoanView`, a band per colour with its hex.
-5. Expanding the frame shows the same view over the whole conversation until Esc (`LoanStage`).
+2. The act's result reaches the chat's `Timeline` (in `Overworld.Allay.Presentation`), which reads it as JSON once and asks each lender in turn. Painting's doesn't know it; Dye's does, and lends a `PaletteLoan` keyed `dye:palette:Sea`.
+3. The timeline puts a `LoanEntry` right under the act. If a loan with that key is already in the chat, it puts nothing, so a thing is shown once however often it comes back.
+4. The mirror sends the entry and its loan to the page. The chat's message list draws the entry in an `ItemFrame` with `Dye` and `Sea · 5 colors` in its bar; inside, `LoanView` sees a `PaletteLoan` and draws a band per colour with its hex.
+5. Expanding the frame shows the same thing over the whole conversation until Esc.
+
+A painting goes the same way, with one more thing: its key names its version, `painting:<id>:<version>`, so each version the agent paints gets a frame of its own, and the frame steps through the others with the loan's previous and next commands.
 
 ## Alive, but only while seen
 
-A painting is a live web page, and each one costs a WebKit process of its own, about 60 MB. So the item frame keeps the lent view only while it is seen:
+A painting is a live page, and a chat can hold many. So the item frame keeps what it lends only while it is seen:
 
-- placed in sight, it comes alive at once; scrolled into sight, it waits for the scrolling to pause, so frames only flicked past never do;
-- out of sight for a second, or hidden with what holds it (a chat put aside), it lets the view go;
-- it tells the loan through `IsLive`, so a painting follows the `painting` signal only while seen.
-
-With 30 paintings in a column, that is about 500 MB and 4 processes at rest instead of 2.2 GB and 31, and scrolling past them no longer stalls. The wheel over a frame scrolls what holds it rather than the page inside; the page scrolls expanded.
+- scrolled into sight, it waits for the scrolling to pause, 150 ms, so frames only flicked past never wake;
+- out of sight for a second, it lets the page go and shows that it sleeps;
+- it tells the loan through `IsLive`, set from the page, so a painting reads its version and follows the `painting` signal only while seen.
 
 ## Lending something new
 
 For an app to lend a thing:
 
 1. Give its operation a result that says what it is, and write a lender in the app's presentation that knows that shape and lends a loan with a key of its own, like `dye:theme:<name>`.
-2. Draw the loan in the app's views project.
-3. In the host, add the lender to its list and a `DataTemplate` from the loan to its view.
+2. Teach `LoanView` (`src/Overworld.Web/Chat/src/messages.tsx`) to draw the loan's type.
+3. In the host, add the lender to its list: Crafter's `Abilities.Lenders`, or the lenders a `ChatViewModel` is given, as Dye and Painting give theirs.
 
 The host's timeline doesn't change.

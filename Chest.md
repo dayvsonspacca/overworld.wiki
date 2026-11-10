@@ -19,13 +19,14 @@ A part asks for its folder by name. The apps pass their own id (`new AppIdentity
 |---|---|---|
 | `pins` | `menu.json`, `taskbar.json` | the [[Daemon]]'s `PinStore` |
 | `bell` | `notices.json` | the [[Bell]]'s `NoticeBoard` |
-| `allay` | `agents.json` | `StaffFile` in [[Allay]] |
+| `allay` | `agents.json`, `chats/<chat>.json` | `StaffFile` and the service's `Transcripts` in [[Allay]] |
 | `dye` | `palettes.json` | `PaletteStore` in the [[Dye\|Dye app]] |
+| `painting` | `paintings/<id>.json` | `ArtworkStore` in the [[Painting\|Painting app]] |
 | `crafter` | `projects.json`, `preferences.json`, `chats/<folder>-<hash>.json` | `Shelf`, `PreferencesStore`, `ChatStore` in the [[Crafter\|Crafter app]] |
 
 Some data belongs to a project and not to an app, so Crafter writes it inside the project: `<project>/.crafter/todos.json` and `<project>/.crafter/settings.json` (`TodoList`, `SettingsStore`). Those use `JsonFile<T>` too, just at another path.
 
-Sources: `src/Overworld.Daemon/Program.cs`, `src/Overworld.Allay/Hiring/StaffFile.cs`, `apps/*/…Desktop/Program.cs`, `apps/Crafter/Overworld.Apps.Crafter/`.
+Sources: `src/Overworld.Daemon/Program.cs`, `src/Overworld.Allay/Hiring/StaffFile.cs`, `src/Overworld.Allay/Remote/Transcripts.cs`, `apps/*/…Desktop/Program.cs`, `apps/Crafter/Overworld.Apps.Crafter/`.
 
 ## JsonFile
 

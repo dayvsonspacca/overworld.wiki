@@ -1,4 +1,4 @@
-Allay is how Overworld talks to coding agents. `src/Overworld.Allay` says what an agent, a session and a conversation are, in Overworld's own words; `src/Overworld.Allay.ClaudeCode` makes Claude Code speak them. [[Crafter|Crafter app]] codes against the first and only names Claude Code where it starts up; the [[Allay|Allay app]] is where agents are hired.
+Allay is how Overworld talks to coding agents. `src/Overworld.Allay` says what an agent, a session and a conversation are, in Overworld's own words, and holds the service where every chat lives; `src/Overworld.Allay.ClaudeCode` makes Claude Code speak them; `src/Overworld.Allay.Presentation` is the chat any app can show. [[Crafter|Crafter app]], [[Dye|Dye app]] and [[Painting|Painting app]] code against the first and name Claude Code only where they start up; the [[Allay|Allay app]] is where agents are hired, and its program is the service too. [[How a chat works]] follows one chat through all of it.
 
 ## A conversation
 
@@ -41,7 +41,17 @@ public sealed record Brief(
     IReadOnlyList<ToolServer> Tools)
 ```
 
-A skill points at its instructions file; a `ToolServer` is an MCP endpoint with a token, the tools free to use and how long to wait. When something changes, the app calls `Rebrief` with the new brief; `Brief.Since` turns it into a `BriefChange` (rules and skills added and removed, a new context, tools changed), so the agent is told only the difference.
+A skill points at its instructions file. A `ToolServer` (`Briefs/ToolServer.cs`) is an MCP server the agent may use, with the tools free to use, which never ask, and how long to wait. It is reached one of two ways:
+
+- **by address**: an HTTP endpoint and a token, like the one an open Crafter window serves (`McpHttpHost`, see [[How an operation travels]]);
+- **by command**: `ToolServer.Started(name, command, arguments, free)`, a program the agent starts itself and talks to over stdio, like `overworld:dye mcp`. Such tools work whether the app's window is open or not.
+
+```csharp
+public static Brief Of(string folder, string command) =>
+    new(folder, Context, [], [], [ToolServer.Started(Tools, command, ["mcp"], Free)]);
+```
+
+That is Dye's brief (`apps/Dye/Overworld.Apps.Dye/Agents/DyeBrief.cs`). When something changes, the app calls `Rebrief` with the new brief; `Brief.Since` turns it into a `BriefChange` (rules and skills added and removed, a new context, tools changed), so the agent is told only the difference.
 
 ## Hiring
 
@@ -53,13 +63,49 @@ The operations are `agents-list`, `agents-check`, `agents-hire`, `agents-configu
 
 `Metering/Usage.cs` is a list of `Limit`s (a name, a percent used, when it resets, whether it is close) and an optional `Spending` (a name, what was spent, the currency and a cap). `Crew.UsageAsync` asks an `IMetered` agent, and answers `agent.unmetered` for the others.
 
+## The service
+
+A chat doesn't live in the app that shows it. `overworld:allay serve` runs Allay's service (`apps/Allay/Overworld.Apps.Allay.Desktop/AllayService.cs`), which the [[Daemon]] starts and keeps running. It listens on `$XDG_RUNTIME_DIR/overworld-allay.sock` (`Remote/AllaySocket.cs`) and holds every chat any app opens, so an agent goes on when its window closes.
+
+`Remote/` holds both sides:
+
+- **`AllayHost`**, in the service: accepts apps on the socket and keeps a `HostedChat` for each chat, with its session and its conversation. A second service finds the socket answering and stops with exit code 3.
+- **`AllayLink`**, in an app: one connection to the service. `OpenAsync` opens a chat, or joins it if it is open, and gives back a **`RemoteSession`**, an `ISession` like any agent's, so a `Conversation` works the same over the socket.
+- **`Envelope`** and **`Wire`**: what goes over the socket, one JSON line each way, named by an op from `Op.cs`: `open`, `ask`, `cancel`, `withdraw`, `decide`, `rebrief`, `stop`, `output`, `leave` and `end` from the app; `opened`, `heard`, `known`, `jobs` and `answer` back.
+- **`Transcripts`**: the chats the service keeps, one file each under `chats/` in Allay's [[Chest]] folder.
+- **`Launcher`**: runs the command an app gave to bring its chat back, when its notice is opened.
+
+A chat is **kept** or **disposable**. A kept chat, like each of Crafter's, is saved by the service as it goes and caught up on when the app opens it again; a disposable one, like the chat in Dye or Painting, is never saved and ends when its app leaves. While no app watches a chat, a request in it rings the [[Bell]] from `allay`. When the service isn't running, an app begins the agent's session inside itself, as before. See [[How a chat works]].
+
+## Visits
+
+`Visits/` opens a disposable chat for an app that doesn't keep its chats. `Lobby` takes the first hired agent and its setup, and opens a session with a brief: through the service when it answers, with a fresh chat id and `keep` false, or right in the app otherwise. A `Visit` is what it gives back: the agent's name and colour, the setup and the conversation.
+
+## Bells
+
+An agent's request becomes a [[Bell]] notice through `Bells/` (`RequestBell`, `Ringer`, `Ringing`), shared by every app that holds a chat and by the service:
+
+- `RequestBell.Ring` turns a `Permission` into buttons titled like "Run a command?", with its subject, **Deny**, **Always allow** when it can be remembered, and **Allow once**; and `Questions` into questions titled "A question". `RequestBell.Decision` turns the reply back into a decision.
+- `Ringer` rings and withdraws a sender's notices, follows the `bell` signal and collects what was answered or opened.
+- `Ringing` says where the request comes from (its context and colour), whether to ring it quietly, what to do with the decision and how to open it.
+
+## The chat any app can show
+
+`src/Overworld.Allay.Presentation` draws a chat on the C# side, with no window in it:
+
+- `Conversations/`: the `Timeline`, which turns turns and moments into entries (a prompt, speech, a thought, an act, a plan, a permission, questions, a notice, an outcome, a picture, a loan), shows the latest of them and the earlier ones as you scroll up, and asks the app's lenders about what an act gave back; `Pulse`, which says the agent is thinking, writing or working, and for how long; and `Hidden`, the properties the [[Web]] mirror must not send.
+- `Markdown/`: a reply's text, read into blocks with Markdig.
+- `Chats/ChatViewModel`: a whole disposable chat over a `Lobby`, with its draft, suggestions, stop and restart, ready to be put in a corner of any window.
+
+Its page side is the `@overworld/chat` package. See [[How a chat works]].
+
 ## Claude Code
 
 `ClaudeCode` (`src/Overworld.Allay.ClaudeCode/ClaudeCode.cs`) is the agent `claude-code`, colored `#D97757`. It is ready when `claude --version` answers a version and `claude auth status --json` says it is signed in; otherwise it is blocked with the install or sign-in command.
 
 ### A session
 
-A session runs `claude -p` with stream-json in and out (`Cli/Options.cs`), the permission prompt on stdio and the mode as `--permission-mode` (`auto`, `acceptEdits`, `plan`), plus `--model`, `--effort` and `--resume` when they apply. `Session.cs` adds the brief: the system prompt via `--append-system-prompt` (written by `Cli/BriefText.cs`), the tool servers via `--mcp-config`, their free tools via `--allowedTools`, and the skills copied to a shelf under `claude-code/skills` reached with `--add-dir`. Slash commands are off, and `Cli/Launcher.cs` turns off CLAUDE.md files and memory, so the brief is all it is told. A rebrief goes in front of the next prompt as a `<brief-update>`.
+A session runs `claude -p` with stream-json in and out (`Cli/Options.cs`), the permission prompt on stdio and the mode as `--permission-mode` (`auto`, `acceptEdits`, `plan`), plus `--model`, `--effort` and `--resume` when they apply. `Session.cs` adds the brief: the system prompt via `--append-system-prompt` (written by `Cli/BriefText.cs`), the tool servers via `--mcp-config` (`Cli/McpConfig.cs`, an `http` entry for an address, a `stdio` one for a command), their free tools via `--allowedTools` as `mcp__<server>__<tool>`, and the skills copied to a shelf under `claude-code/skills` reached with `--add-dir`. Slash commands are off, and `Cli/Launcher.cs` turns off CLAUDE.md files and memory, so the brief is all it is told. A rebrief goes in front of the next prompt as a `<brief-update>`.
 
 ### From the stream to moments
 

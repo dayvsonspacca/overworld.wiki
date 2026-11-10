@@ -1,12 +1,14 @@
-Dye is Overworld's app for colour: palettes saved as swatches, the desktop's [[Themes]] previewed and applied, and the profile picture the shell shows. Its code lives in `apps/Dye`; it runs as `overworld:dye`.
+Dye is Overworld's app for colour: palettes as a gallery of cards, the desktop's [[Themes]] previewed and applied, and the profile picture the shell shows. Its code lives in `apps/Dye`; it runs as `overworld:dye`.
 
 ![Dye showing the warden theme](https://raw.githubusercontent.com/dayvsonspacca/overworld/main/.github/assets/screenshots/dye.png)
 
-The window has three pages, picked by chips in the title bar or by Ctrl+1, Ctrl+2 and Ctrl+3, which are also in the command palette (`DyeView.axaml.cs`, see [[Desktop]]).
+The window has three pages, picked by chips in the title bar or by Ctrl+1, Ctrl+2 and Ctrl+3, which are also in the command palette (`web/src/main.tsx`, see [[Web]]). An agent waits in its corner to make themes and palettes with you (see below).
 
 ## Palettes
 
-A palette is a name and a list of colours (`Palettes/Palette.cs`). Dye keeps them in `~/.local/share/overworld/dye/palettes.json` (see [[Chest]]), in the order they were saved; a name can be used only once. The page lists them on the left with a form to save a new one, and shows the selected palette as swatches: each colour filled, labelled with its hex, in black or white ink depending on whether the colour is light (`Swatch.cs`).
+A palette is a name and a list of colours (`Palettes/Palette.cs`). Dye keeps them in `~/.local/share/overworld/dye/palettes.json` (see [[Chest]]), in the order they were saved; a name can be used only once.
+
+The page is a gallery: a card for each palette, a strip of its colours with its name and how many there are, and a last card to make a new one, which shows the colours as chips while they are typed. None is open at first. Opening a card spreads its colours as tall bands, each with its hex and RGB, in black or white ink depending on whether the colour is light; a click copies a colour, **Copy all** copies every hex, and Esc, or **All palettes**, puts it back (`PalettesViewModel.cs`, `NewPaletteViewModel.cs`).
 
 ## Themes
 
@@ -53,7 +55,13 @@ Every operation is reached from the command line, from agents over MCP and from 
 3. writes `~/.config/kitty/overworld.conf` and sends `USR1` to running kitty windows so they reload;
 4. lights the `theme` signal on the [[Beacon]].
 
-If GTK or kitty fails, the theme is still applied and the error says which part was missed. The shell, Hyprland's borders and every open app answer the signal (see [[Shell]], [[Desktop]]). The open Dye window reloads its themes on `theme` or `themes`, and its profile on `profile`.
+If GTK or kitty fails, the theme is still applied and the error says which part was missed. The shell, Hyprland's borders and every open app answer the signal (see [[Shell]], [[Web]]). The open Dye window reloads its themes on `theme` or `themes`, and its profile on `profile`.
+
+## The agent in the corner
+
+Dye has a chat in a bubble: the Allay in the window's corner, in the agent's colour, sparkling while it works. A click or Ctrl+J opens the chat over the window, and Esc closes it. An empty chat offers a few starts, like "Make a light variant of the theme I wear".
+
+It is a disposable chat (`ChatViewModel` from `Overworld.Allay.Presentation`, opened by a `Lobby`, see [[How a chat works]]): Allay's service holds it while Dye is open, and it ends when Dye closes, so nothing is kept. `Agents/DyeBrief.cs` briefs it with what Dye is, how a theme is shaped and to show what it made before applying anything, and hands it Dye's own operations by command, `overworld:dye mcp`. Reads are free: `list`, `show`, `themes-list`, `themes-show` and `profile-show`; anything that writes, like `themes-save` or `themes-apply`, asks first. What the agent shows, a palette or a theme, appears in an item frame in the chat. A permission or a question rings the [[Bell]] from `dye`, quietly while the chat is open in the active window, so a toast only comes when you are away; **Open** brings the window and the chat back.
 
 ## Lent to other apps
 
@@ -62,14 +70,13 @@ Dye lends its palettes and themes, so an app can show one inside itself, like a 
 - `{ name, colors }` is a palette, lent as a `PaletteLoan` keyed `dye:palette:<name>` and titled like `Sea · 5 colors`, with the same swatches as the Palettes page;
 - `{ name, dark, light }` is a theme, lent as a `ThemeLoan` keyed `dye:theme:<name>`, with its colours grouped by role as on the Themes page, in the variant worn, or dark when it isn't worn; its title says which, like `amethyst · dark · worn`.
 
-A palette with no colours, or one that doesn't read, lends nothing. `Overworld.Apps.Dye.Views` draws the loans: `PaletteLoanView`, a band per colour with its hex at the foot, and `ThemeLoanView`, each role a sample and its name.
+A palette with no colours, or one that doesn't read, lends nothing. The host's page draws the loans with `@overworld/chat`'s `LoanView`: a palette as a band per colour with its hex at the foot, a theme as each role's sample, name and hex, grouped.
 
 ## The code
 
 `apps/Dye` splits like the other apps:
 
-- `Overworld.Apps.Dye`: the operations and their stores, in `Palettes/`, `Themes/`, `Profiles/` and `Colors/`, built on [[Bedrock]], [[Beacon]] and [[Chest]]. `GtkSheet`, `KittyConf`, `GsettingsColorScheme` and `SignaledKitty` are what Apply touches outside Overworld.
-- `Overworld.Apps.Dye.Presentation`: the view models (`PalettesViewModel`, `ThemesViewModel`, `ProfileViewModel`), which only call operations, and the lender.
-- `Overworld.Apps.Dye.Views`: the views of what Dye lends, which other apps reference.
-- `Overworld.Apps.Dye.Desktop`: the Avalonia views and `Program.cs`, which builds the operations and hands them to `AppHost`. With no arguments it opens the window; `mcp` serves the operations to agents; otherwise it runs the operation named.
+- `Overworld.Apps.Dye`: the operations and their stores, in `Palettes/`, `Themes/`, `Profiles/` and `Colors/`, built on [[Bedrock]], [[Beacon]] and [[Chest]], and the agent's brief in `Agents/`. `GtkSheet`, `KittyConf`, `GsettingsColorScheme` and `SignaledKitty` are what Apply touches outside Overworld.
+- `Overworld.Apps.Dye.Presentation`: the view models (`DyeViewModel`, `PalettesViewModel`, `ThemesViewModel`, `ProfileViewModel`), which only call operations, and the lender.
+- `Overworld.Apps.Dye.Desktop`: the page in `web/` and `Program.cs`, which builds the operations and hands them to `AppHost`. With no arguments it opens the window, with its chat; `mcp` serves the operations to agents; otherwise it runs the operation named.
 - `Overworld.Apps.Dye.Tests` and `Overworld.Apps.Dye.Presentation.Tests`.

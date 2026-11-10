@@ -1,4 +1,4 @@
-Seed installs Overworld on an Arch machine. It installs the packages Overworld needs, links its config and theme into your home, publishes the daemon and the apps, and puts them on the `PATH`. Seed is an app with one operation, `install`. The code is in `src/Overworld.Seed`.
+Seed installs Overworld on an Arch machine. It installs the packages Overworld needs, links its config and theme into your home, publishes the daemon and the apps, builds Glass, the window every app opens, and puts them on the `PATH`. Seed is an app with one operation, `install`. The code is in `src/Overworld.Seed`.
 
 ## Running it
 
@@ -26,10 +26,14 @@ The packages are listed in `src/Overworld.Seed/packages.json`, in two lists:
     "base-devel",
     "git",
     "dotnet-sdk",
+    "rust",
+    "nodejs",
+    "npm",
     "just",
     "hyprland",
     …
-    "quickshell"
+    "quickshell",
+    "webkit2gtk-4.1"
   ],
   "aur": []
 }
@@ -41,6 +45,8 @@ The packages are listed in `src/Overworld.Seed/packages.json`, in two lists:
 - Missing **AUR** packages are installed with `yay` or `paru`, whichever is on the `PATH`. Seed doesn't call `makepkg` itself: a helper builds as the user and resolves conflicts with what is already installed, which bare makepkg does not. With no helper, Seed asks you to install one. The AUR list is empty today.
 
 When nothing is missing, the step says "every package Overworld needs is installed".
+
+Rust builds Glass, Node and npm build the apps' pages, and Glass draws them with WebKitGTK.
 
 ## Linking config
 
@@ -71,7 +77,7 @@ An unknown name fails with `seed.unknown_theme` and lists the themes there are. 
 
 `PublishStep` runs `dotnet publish` in Release, as a single file that uses the installed .NET (`--self-contained false`), compiled ready to run so the apps open fast. It publishes into `<destination>.new` first and only replaces the old copy once the publish succeeds, so a failed build leaves the installed one working.
 
-Compiling ready to run takes about a minute per program, and starts over every time however little changed. So Seed only publishes a program whose code changed (`Steps/Fingerprint.cs`): it hashes the paths and contents of every file that goes into it, its project and every project it references through `ProjectReference`, leaving out `bin/` and `obj/`, along with `Directory.Build.props`, `Directory.Build.rsp`, `Directory.Packages.props` and `global.json`. The hash is kept as `.fingerprint` in the published folder; when it matches, the step says the program was kept unchanged. A change to an app republishes that app, a change to a project several share, like `Overworld.Desktop`, republishes each that uses it, and a run with nothing changed takes seconds. Delete a program's `.fingerprint` to have it published again.
+Compiling ready to run takes about a minute per program, and starts over every time however little changed. So Seed only publishes a program whose code changed (`Steps/Fingerprint.cs`): it hashes the paths and contents of every file that goes into it, its project and every project it references through `ProjectReference`, leaving out `bin/` and `obj/`, along with `Directory.Build.props`, `Directory.Build.rsp`, `Directory.Packages.props`, `global.json`, and the npm workspace's `package.json`, `package-lock.json` and `tsconfig.json`. The hash is kept as `.fingerprint` in the published folder; when it matches, the step says the program was kept unchanged. A change to an app republishes that app, a change to a project several share, like `Overworld.Web`, republishes each that uses it, and a run with nothing changed takes seconds. Delete a program's `.fingerprint` to have it published again.
 
 - The [[Daemon]] goes to `~/.local/share/overworld/bin`, linked as `~/.local/bin/overworld`.
 - Each app (Dye, Crafter, Allay, Painting) goes to `~/.local/share/overworld/apps/<app>`, linked as `~/.local/bin/overworld:<app>`, which is the app's command (`AppIdentity.Command`).
@@ -80,6 +86,12 @@ Two variables move them elsewhere:
 
 - `OVERWORLD_BIN`: the folder for the daemon
 - `OVERWORLD_APPS`: the folder for the apps
+
+An app's page is built as part of its publish (see [[Web]]), so the published app carries it in `wwwroot`.
+
+## Glass
+
+`GlassStep` builds `src/Overworld.Glass` with `cargo build --release` and copies `overworld-glass` into `~/.local/share/overworld/glass`, where every app looks for it even without `~/.local/bin` on its `PATH`; a link step then puts it at `~/.local/bin/overworld-glass` too. Like the programs, it is built only when the crate changed: the step hashes every file in it but `target/` and keeps the hash beside the binary. A failed build stops Seed with `seed.glass_failed` and cargo's output.
 
 ## Launchers
 

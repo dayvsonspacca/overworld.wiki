@@ -55,7 +55,7 @@ Nobody reads the theme folders to dress themselves. Everything reads one file, `
 
 Then each side reads `theme.json`:
 
-- **The apps**: `ThemeResources` in [[Desktop]] turns it into Avalonia resources (`AccentBrush`, `FontSizeBody`, `RadiusControl`, `Space4`…). Without it, the app stops and asks you to run `just seed`.
+- **The apps**: `ThemeSheet` in [[Web]] turns it into CSS variables every page reads (`--accent`, `--fs-body`, `--r-panel`, `--s-4`…), served as `/theme.css`. Without it, a page falls back to a plain dark scheme.
 - **The shell**: `theme/Theme.qml` parses it and exposes the colours, some sizes and radii.
 - **Hyprland**: `modules/theme.lua` reads the border colours from it when the config loads.
 
@@ -71,7 +71,7 @@ overworld:dye themes apply --name warden --variant light
 
 On `theme`, everyone rereads the same file:
 
-- every open app repaints its colours and switches light or dark (`OverworldApplication`);
+- every open app loads its `/theme.css` again, so colours, sizes, radii and spacing change at once, light or dark included (`WebHost`, see [[Web]]);
 - the shell reloads `Theme.qml`'s file;
 - the shell's `Borders` runs `hyprctl reload`, so Hyprland picks up the new border colours.
 
@@ -83,6 +83,6 @@ The simplest way is Dye's `themes save`, which copies a theme and changes some c
 overworld:dye themes save --name ocean --from amethyst --dark "accent=#3A7BD5" --light "accent=#2F62B0"
 ```
 
-The name must be lowercase letters, digits and dashes, and not taken. The new theme keeps both variants, the fonts, radii, spacing and every colour you don't change; each change must name a role the source has. Dye writes the two files into `~/.config/overworld/themes/ocean`, which, through Seed's link, is `config/overworld/themes/ocean` in your clone, and lights `themes` so an open Dye lists it. Dye's window doesn't make themes; it only shows this command.
+The name must be lowercase letters, digits and dashes, and not taken. The new theme keeps both variants, the fonts, radii, spacing and every colour you don't change; each change must name a role the source has. Dye writes the two files into `~/.config/overworld/themes/ocean`, which, through Seed's link, is `config/overworld/themes/ocean` in your clone, and lights `themes` so an open Dye lists it. Dye's window doesn't make themes itself; it shows this command, and the agent in its corner can save one for you (see [[Dye|Dye app]]).
 
-You can also copy a theme's folder by hand and edit both files. Keep every role, size, radius and space step: the apps fail to start on a missing section, and the shell and Hyprland read particular roles by name. Every theme needs both `dark.json` and `light.json`: a folder missing one makes Dye's `themes list` fail with an error naming the file.
+You can also copy a theme's folder by hand and edit both files. Keep every role, size, radius and space step: the apps' pages lose the CSS variables a missing one would give, and the shell and Hyprland read particular roles by name. Every theme needs both `dark.json` and `light.json`: a folder missing one makes Dye's `themes list` fail with an error naming the file.

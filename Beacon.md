@@ -48,24 +48,28 @@ await foreach (var signal in beacon.WatchAsync(CancellationToken.None))
 {
     if (signal == "theme")
     {
-        theme.Reload();
-        Wear(theme);
+        page.Emit("theme");
     }
+
+    page.Emit("signal", signal);
 }
 ```
 
-That loop is from `src/Overworld.Desktop/OverworldApplication.axaml.cs`, so every app window takes on a new theme when it is lit.
+That loop is from `src/Overworld.Web/WebHost.cs`, so every app window takes on a new theme when it is lit, and its page hears every other signal too (see [[Web]]).
 
 ## The signals so far
 
 | Signal | Lit by | Watched by |
 |---|---|---|
 | `pins` | the daemon, on `pins-add` and `pins-remove` (`src/Overworld.Daemon/Pins`) | the shell's `PinList.qml`, which lists the pins again |
-| `theme` | the [[Dye\|Dye app]], on `ApplyThemeOp` | the shell's `Theme.qml` (rereads the theme) and `Borders.qml` (runs `hyprctl reload`); every app window ([[Desktop]]); Dye |
+| `theme` | the [[Dye\|Dye app]], on `ApplyThemeOp` | the shell's `Theme.qml` (rereads the theme) and `Borders.qml` (runs `hyprctl reload`); every app window ([[Web]]); Dye |
 | `themes` | Dye, on `SaveThemeOp` | Dye, which lists its themes again |
 | `profile` | Dye, on `SetPictureOp` and `RemovePictureOp` | the shell's `Avatar.qml`; Dye |
 | `agents` | [[Allay]]'s `HireAgentOp` and `ConfigureAgentOp` (`Crew.Signal`) | the [[Crafter\|Crafter app]]'s gate, which checks again for a hired agent |
-| `bell` | the daemon, when a notice is rung, answered, opened or withdrawn (`Signal.Name` in `src/Overworld.Bell`) | the shell's `Bell.qml`, which lists the notices again; Crafter's `Ringer`, which collects its replies |
+| `bell` | the daemon, when a notice is rung, answered, opened or withdrawn (`Signal.Name` in `src/Overworld.Bell`) | the shell's `Bell.qml`, which lists the notices again; every [[Allay]] `Ringer`, in the apps and in Allay's service, which collects its replies |
+| `painting` | the [[Painting\|Painting app]]'s `paint`, `restore` and `group` | the Painting window, which lists its paintings again; every `PaintingLender`, whose loans read their painting again while seen |
+| `crafter` | `crafter tools`, when one of its writes succeeds (`Toolbox.Signal`) | an open [[Crafter\|Crafter app]], which rebriefs its open chats |
+| `crafter-summon` | a second `crafter`, like `crafter summon` (`Presence.Signal`) | the open Crafter window, which opens the chat it was summoned to, or comes forward |
 
 A new signal needs nothing registered. Pick a name, light it, and watch for it.
 

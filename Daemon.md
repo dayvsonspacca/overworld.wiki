@@ -1,4 +1,4 @@
-The daemon is `overworld`, the process that runs in the background for the whole session. It keeps the shell alive, answers the desktop's operations, shines the [[Beacon]] and keeps the [[Bell]]. The code is in `src/Overworld.Daemon`.
+The daemon is `overworld`, the process that runs in the background for the whole session. It keeps the shell and Allay's service alive, answers the desktop's operations, shines the [[Beacon]] and keeps the [[Bell]]. The code is in `src/Overworld.Daemon`.
 
 ## Who starts it
 
@@ -30,9 +30,10 @@ In the last two roles the operations are wrapped in `RemoteOperation`. They don'
 1. Finds the shell (`Shell/ShellLocator.cs`): `$OVERWORLD_SHELL`, or `~/.config/quickshell/overworld`, which must hold `shell.qml`.
 2. Starts the Redstone server on `overworld.sock`. If another daemon already answers there, it stops with exit code 3.
 3. Starts the beacon on `overworld-beacon.sock`.
-4. Runs the Spawner until the shell exits or the daemon is asked to stop.
+4. Starts Allay's service and keeps it running.
+5. Runs the Spawner until the shell exits or the daemon is asked to stop.
 
-SIGTERM and SIGINT stop it cleanly (`Lifetime/ShutdownSignal.cs`). The shell is stopped, the servers are cancelled and the socket files are removed.
+SIGTERM and SIGINT stop it cleanly (`Lifetime/ShutdownSignal.cs`). The shell is stopped, Allay is asked to finish, the servers are cancelled and the socket files are removed.
 
 ## The Spawner
 
@@ -42,6 +43,15 @@ SIGTERM and SIGINT stop it cleanly (`Lifetime/ShutdownSignal.cs`). The shell is 
 - If it crashes, it is started again. `RestartPolicy` allows three restarts within 30 seconds. One crash more and the daemon gives up with exit code 2 ("Quickshell crashed too many times").
 - When the daemon stops, Quickshell gets two seconds to end before it is killed.
 - Before each start, unless `QS_ICON_THEME` is already set, it asks `gsettings get org.gnome.desktop.interface icon-theme` and passes the answer as `QS_ICON_THEME`, so the shell draws the same icons as the apps.
+
+## Allay
+
+`AllaySupervisor` (`Spawner/AllaySupervisor.cs`) keeps [[Allay]]'s service running, where every app's chats live. It starts `overworld:allay serve`, found on the `PATH`, and waits for it:
+
+- If Allay stops, it is started again, under the same kind of `RestartPolicy` as Quickshell: three restarts within 30 seconds. One more and the supervisor gives up until the daemon restarts; the shell and the daemon go on.
+- If Allay exits with 3, another service already answers on its socket, so the supervisor checks again 30 seconds later instead of counting a crash.
+- If `overworld:allay` isn't installed, it says so and stops trying: agents then run inside the apps, as they did before the service.
+- When the daemon stops, Allay gets five seconds to save its chats and end before it is killed.
 
 ## Operations it answers
 
@@ -78,4 +88,4 @@ overworld pins add --place taskbar --app firefox
 
 ## Logs
 
-The daemon logs to the console through its own formatter (`Logging/`): the shell starting, the icon theme used, crashes and restarts, and "Shining on …" for the beacon.
+The daemon logs to the console through its own formatter (`Logging/`): the shell starting, the icon theme used, crashes and restarts, "Shining on …" for the beacon, and Allay starting, stopping and restarting.

@@ -1,4 +1,4 @@
-Crafter is an app for coding with AI. Each project keeps the rules its agent follows, a summary, todos and a library of skills; each chat shows what the agent said, thought, planned and did. It lives in `apps/Crafter` and talks to agents through the [[Allay]] part.
+Crafter is an app for coding with AI. Each project keeps the rules its agent follows, a summary, todos and a library of skills; each chat reads as one thread of what the agent said, thought, planned and did. The agent keeps working when Crafter is closed, in Allay's service. It lives in `apps/Crafter` and talks to agents through the [[Allay]] part.
 
 ## Projects and what they keep
 
@@ -24,34 +24,46 @@ A prompt is built from what was typed (`Conversations/Asking.cs`). An empty mess
 return new Prompt(text, [.. mentioned.Concat(attached).Distinct()], SkillCalls.In(text, skills));
 ```
 
-A chat starts with the agent's mode, model and effort from the [[Allay|Allay app]], and can change them for itself. Messages sent while the agent works wait in a queue; Stop clears it.
+A chat starts with the agent's mode, model and effort from the [[Allay|Allay app]], and can change them for itself. Messages sent while the agent works wait in a queue; Stop clears it. In the message box Esc stops the agent; stopped before it said anything, the message comes back to the box. Esc twice clears it.
 
 ## The workshop
 
-`Sessions/Workshop.cs` opens a chat's session. It admits the chat to Crafter's MCP server (`Sessions/Toolbox.cs`), builds the brief with `ProjectBrief`, and begins the agent's session, resuming the chat's session id when it has one:
+`Sessions/Workshop.cs` opens a chat's session. It admits the chat to Crafter's tools (`Sessions/Toolbox.cs`), builds the brief with `ProjectBrief`, and opens the chat in Allay's service as a **kept** chat, resuming its session id when it has one and handing over the command that brings it back:
 
 ```csharp
-var tools = toolbox.Admit(folder, ask, () => _ = KeptAsync(folder), title => chat?.Rename(title));
-var brief = await briefs.OfAsync(folder, [tools], cancellationToken);
+var opened = await link.OpenAsync(record.Id.Value.ToString(), record.Agent.Value, brief, record.SessionId, record.Turns, keep: true, cancellationToken, opener?.Invoke(folder, record.Id));
 ```
 
-The brief's context is the summary, its rules the axioms and its skills the project's skills (`Sessions/ProjectBrief.cs`). The tool server, named `crafter`, serves `list-todos`, `show-library`, `list-chats`, `read-chat` and `show-picture`; [[Painting|Painting app]]'s `paint`; [[Dye|Dye app]]'s palettes and themes as `dye-list`, `dye-show`, `dye-themes-list` and `dye-themes-show` (another app's operation is served under its app's name with `Toolbox.Borrow`); `add-todo`, `complete-todo`, `remove-todo`, `edit-project`, `give-skill` and `save-skill`; `rename-chat`; and `propose-axiom`, `propose-axiom-removal` and `propose-summary`, which wait for the user to approve or decline in the chat. Each token is bound to the project's folder, so the agent never names the project, and every tool is free to use. When one of the writes succeeds, every open chat of the project is rebriefed.
+The service saves the chat as the agent goes, so closing Crafter only leaves it: the agent goes on, and a reply that finished meanwhile shows up when the chat is opened again; Crafter adds what it missed and keeps it in its own `chats/` (see [[How a chat works]]). When the service isn't running, the workshop begins the session inside Crafter, as before.
+
+The brief's context is the summary, its rules the axioms and its skills the project's skills (`Sessions/ProjectBrief.cs`). It gives the agent two tool servers:
+
+- **`crafter`**, by command: `crafter tools <folder>` (`Toolbox.ServeAsync`), which the agent starts itself over stdio, so these work with Crafter closed. It serves `list-todos`, `show-library`, `list-chats`, `read-chat` and `show-picture`; [[Painting|Painting app]]'s `paint`, `painting-list`, `painting-show`, `painting-restore` and `painting-group`; [[Dye|Dye app]]'s palettes and themes as `dye-list`, `dye-show`, `dye-themes-list` and `dye-themes-show` (another app's operation is served under its app's name with `Toolbox.Borrow`); and `add-todo`, `complete-todo`, `remove-todo`, `edit-project`, `give-skill` and `save-skill`. The folder is preset in every tool, so the agent never names the project, and every tool is free to use. When one of the writes succeeds, it lights the `crafter` signal, and an open Crafter follows it and rebriefs its open chats.
+- **`crafter-chat`**, by address, on the window's own `McpHttpHost`: `rename-chat`, and `propose-axiom`, `propose-axiom-removal` and `propose-summary`, which wait for the user to approve or decline in the chat. These need the window, so they are the only tools that stop when Crafter closes.
 
 ## Other apps in the chat
 
-What an act gives back can be another app's thing, and the chat shows it right under the act, drawn by that app (see [[How an app opens inside another]]). The `Timeline` reads a successful result as JSON and asks each lender in `Abilities.Lenders`, Painting's and Dye's, in turn; the first that knows the thing lends it, and a `LoanEntry` goes under the act. It works whether the agent used a Crafter tool, like `paint` or `dye-show`, or an app's own command in a terminal, like `overworld:painting paint`, as long as the result is the whole JSON. A thing with a key already in the chat is not shown again: a painting painted again by its id redraws in the frame it has.
+What an act gives back can be another app's thing, and the chat shows it right under the act (see [[How an app opens inside another]]). The `Timeline` reads a successful result as JSON and asks each lender in `Abilities.Lenders`, Painting's and Dye's, in turn; the first that knows the thing lends it, and a `LoanEntry` goes under the act. It works whether the agent used a Crafter tool, like `paint` or `dye-show`, or an app's own command in a terminal, like `overworld:painting paint`, as long as the result is the whole JSON. A thing with a key already in the chat is not shown again.
 
-The entry is a [[Desktop]] `ItemFrame` whose item is the loan; `WorkbenchView.axaml` lists which view draws each kind of loan. Expanding it shows the same view over the whole conversation (`LoanStage`); Esc closes it, caught on its way down from the window, before the page or the message box can take it, since in the message box Esc stops the agent.
+A painting is pinned to the version the agent painted: painting it again by its id shows a new frame for the new version, and each frame steps through the others with its previous and next buttons. The page draws the entry in the kit's `ItemFrame`; expanding it shows the same thing over the whole conversation, and Esc closes it.
 
 ## Bells
 
-When the agent asks a question or a permission, the chat rings the [[Bell]] (`Bells/Ringer.cs`, `Bells/RequestBell.cs`). The notice reads like "Run a command?" or "A question", with the project and chat as context and the agent's color; it is quiet when that chat is shown and the window is active. A permission offers Deny, Allow once and, when it can be remembered, Always allow.
+When the agent asks a question or a permission while Crafter is open, the chat rings the [[Bell]] from `crafter`, with [[Allay]]'s `Ringer` and `RequestBell`. The notice reads like "Run a command?" or "A question", with the project and chat as context and the agent's colour; it is quiet when that chat is shown and the window is active. A permission offers Deny, Allow once and, when it can be remembered, Always allow. An answer comes back as the request's decision; answering in the chat withdraws the notice, and so does the agent withdrawing the request. **Open** brings the window forward and opens that project and chat (`Workbench/Attention.cs`).
 
-Crafter follows the Bell's signal and collects its notices. An answer comes back as the request's decision (`AllowOnce`, `AllowAlways`, `Deny`, `Answers`, otherwise `Skip`). Answering in the chat withdraws the notice, and so does the agent withdrawing the request; quitting withdraws them all. **Open** on a notice brings the window forward and opens that project and chat (`Workbench/Attention.cs`).
+Closing Crafter withdraws what it rang and leaves its chats to the service. From then on, a request in one of them rings from `allay`, and **Open** runs the opener Crafter gave, `crafter summon <folder> <chat>`, which opens Crafter on that chat.
+
+## One window
+
+Crafter keeps a single window (`Desktop/Summoning/Presence.cs`). The first `crafter` takes a lock file next to Overworld's sockets. Another one, like `crafter summon` from a notice, finds it taken: it leaves where to go in a summons file, lights `crafter-summon` on the [[Beacon]] and quits; the open window takes the summons and opens that chat, or just comes forward. Under `just dev` the names become `crafter-dev`, so a Crafter from the sources runs beside the installed one.
 
 ## The window
 
-From left to right (`Desktop/Workbench/WorkbenchView.axaml`): the **rail** of projects, the project's **chats**, searchable, the **chat** as a timeline, or the project's page with its branch, summary and skills, and the **aside** with todos, skills and axioms. Preferences take the whole window but the rail. Ctrl+B and Ctrl+Alt+B hide the chats and the aside.
+From left to right (`web/src/main.tsx`): the **rail** of projects, the project's **chats**, searchable, the **chat** as one thread, or the project's page with its branch, summary and skills, and the **trail**: a slim strip of buttons for todos, axioms, skills and the chat's background jobs, each with its count, that opens a drawer beside the chat. Preferences take the whole window but the rail.
+
+The chat reads as one thread (`@overworld/chat`'s message list): each reply hangs on a line in the agent's colour, its acts said in a sentence like "Read Program.cs · Edited Toolbox.cs", which opens to show each one. Only the latest entries are drawn at first; scrolling up brings back what was said before. The message box, with its mentions, pictures and queue, and the proposal cards are Crafter's own, plugged into the shared list (`web/src/chat/`).
+
+Ctrl+B hides the chats, Ctrl+Alt+B opens or closes the drawer and Ctrl+J opens the background jobs; Ctrl+T starts a chat, Ctrl+Tab moves between chats, Ctrl+1 to Ctrl+9 go to a project, and Ctrl+Shift+P lists them all.
 
 ## The gate
 
@@ -67,12 +79,12 @@ Until a hired agent is ready, a gate covers the window (`Presentation/Gate/GateV
 - `show preferences`, `set projects root`;
 - `show library`, `link library`, `sync library`, `save skill`, `set default skill`, `list project skills`, `give skill`.
 
-The chat tools, the proposals and `show-picture` are only served to a chat's session. With no arguments, `overworld:crafter` opens the window.
+The chat tools, the painting and Dye tools, the proposals and `show-picture` are only served to a chat's session. With no arguments, `overworld:crafter` opens the window; `overworld:crafter tools <folder>` serves a project's shared tools over stdio, and `overworld:crafter summon <folder> <chat>` opens a chat in the window, opening it if needed.
 
 ## How the code is split
 
-- `Overworld.Apps.Crafter`: the logic, with no UI: projects, axioms, summaries, todos, the library, chats, the workshop, the bells and the operations. It references Allay, [[Bedrock]], [[Bell]], [[Chest]] and `Overworld.Mcp`.
-- `Overworld.Apps.Crafter.Presentation`: the view models, the timeline, markdown and highlighting, with no Avalonia; it knows other apps only through [[Bedrock]]'s lending.
-- `Overworld.Apps.Crafter.Desktop`: `Program.cs`, which wires it all with Claude Code and the lenders, and the Avalonia views. It references the views of the apps that lend to it, `Overworld.Apps.Painting.Views` and `Overworld.Apps.Dye.Views`.
+- `Overworld.Apps.Crafter`: the logic, with no UI: projects, axioms, summaries, todos, the library, chats, the workshop, the toolbox and the operations. It references [[Allay]], [[Bedrock]], [[Bell]], [[Chest]] and `Overworld.Mcp`.
+- `Overworld.Apps.Crafter.Presentation`: the view models and highlighting; the timeline and Markdown come from `Overworld.Allay.Presentation`, and other apps only through [[Bedrock]]'s lending.
+- `Overworld.Apps.Crafter.Desktop`: `Program.cs`, which wires it all with Claude Code and the lenders; `Summoning/Presence.cs`; and the page in `web/`, on the [[Web]] kit and `@overworld/chat`. It references the presentation of the apps that lend to it, `Overworld.Apps.Painting.Presentation` and `Overworld.Apps.Dye.Presentation`.
 
 The logic and the presentation each have a tests project.

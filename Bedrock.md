@@ -108,6 +108,6 @@ public interface ILender
 }
 ```
 
-A lender gets what an operation gave back, read as JSON, and lends a loan when it knows one of its app's things in it. The `Key` names the thing across every loan of it, like `painting:<id>`, so a host shows it once; `IsLive` is set by the host while it shows the loan. See [[How an app opens inside another]].
+A lender gets what an operation gave back, read as JSON, and lends a loan when it knows one of its app's things in it. The `Key` names the thing across every loan of it, like `dye:palette:<name>` or `painting:<id>:<version>`, so a host shows it once; `IsLive` is set by the host while it shows the loan. See [[How an app opens inside another]].
 
 See [[How an operation travels]] for one operation followed through every part.
