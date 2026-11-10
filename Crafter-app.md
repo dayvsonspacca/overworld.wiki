@@ -75,6 +75,10 @@ The home has a chat in a bubble, like [[Dye|Dye app]]'s: the Allay in the corner
 
 Its brief (`Sessions/HomeBrief.cs`) sets it in the projects root from the preferences, says what Crafter is and how to make a project there, its folder scaffolded, cloned or `git init`ed and then added with `add-project`, and hands it `crafter mcp`, every Crafter operation (`AppHost`). The reads are free; a write, like `add-project`, `edit-project` or `remove-project`, asks first. When the agent is done answering, the workbench lists the projects again (`WorkbenchViewModel.RelistAsync`), keeping the ones already shown, so what it added, renamed or removed is on the rail at once.
 
+Work inside a project belongs to that project's own chats, so the home's agent hands it over with **`open-chat`**: a project's folder and, if it has one, the prompt. Crafter goes to the project, as Ctrl+1…9 or the rail would, opens a new chat there and sends the prompt as its first message; from there it is a project chat like any other, kept in Allay's service and briefed with the project, and its agent knows nothing of the home's chat, so the prompt says the whole task. A folder that is not a project open in Crafter is refused with `project.not_open`; a project added in the same answer is found, since the workbench lists the projects again before it gives up.
+
+`open-chat` lives on the window, not in `crafter mcp`: it moves the window and needs an answer (the chat opened, or why not), and `crafter mcp` is a process of its own that only reaches the window through the [[Beacon]], whose signals carry no reply. The window lends it to the home's brief as **`crafter-home`**, by address on its own `McpHttpHost` (`Toolbox.Lend`), and runs it on the page's loop (`OpenChatOp` → `WorkbenchViewModel.OpenChatAsync`), through the same path as the + on a card: `ProjectViewModel.FreshChatAsync`, then the conversation's own send, waiting for the chat's desk so it starts with the agent's mode, model and effort. Like the other writes, it asks first.
+
 Inside a project, Ctrl+J still opens the chat's background jobs; the bubble lives only on the home.
 
 ## The window
@@ -99,7 +103,7 @@ Until a hired agent is ready, a gate covers the window (`Presentation/Gate/GateV
 - `show preferences`, `set projects root`;
 - `show library`, `link library`, `sync library`, `save skill`, `set default skill`, `list project skills`, `give skill`.
 
-The chat tools, the painting and Dye tools, the proposals and `show-picture` are only served to a chat's session. With no arguments, `overworld:crafter` opens the window; `overworld:crafter mcp` serves the operations above over stdio, as the home's chat uses them; `overworld:crafter tools <folder>` serves a project's shared tools over stdio, and `overworld:crafter summon <folder> <chat>` opens a chat in the window, opening it if needed.
+The chat tools, the painting and Dye tools, the proposals and `show-picture` are only served to a chat's session, and `open-chat` only to the home's chat. With no arguments, `overworld:crafter` opens the window; `overworld:crafter mcp` serves the operations above over stdio, as the home's chat uses them; `overworld:crafter tools <folder>` serves a project's shared tools over stdio, and `overworld:crafter summon <folder> <chat>` opens a chat in the window, opening it if needed.
 
 ## How the code is split
 
