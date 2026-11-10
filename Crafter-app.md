@@ -1,4 +1,4 @@
-Crafter is an app for coding with AI. Each project keeps the rules its agent follows, a summary, todos and a library of skills; each chat reads as one thread of what the agent said, thought, planned and did. The agent keeps working when Crafter is closed, in Allay's service. It lives in `apps/Crafter` and talks to agents through the [[Allay]] part.
+Crafter is an app for coding with AI. Each project keeps the rules its agent follows, a summary, todos and a library of skills; each chat reads as one thread of what the agent said, thought, planned and did. The agent keeps working when Crafter is closed, in Allay's service. Crafter opens on a home of its own, with every project at a glance and an agent of its own for making projects. It lives in `apps/Crafter` and talks to agents through the [[Allay]] part.
 
 ## Projects and what they keep
 
@@ -16,7 +16,7 @@ Skills live in a git repository you link with `link-library`; Crafter mirrors it
 
 ## Chats and prompts
 
-A project's chats are kept in Crafter's `chats/` folder, one file per project, with each chat's agent, title, session id and turns (`Conversations/ChatStore.cs`). A new chat takes the first hired agent and is titled by its first prompt's first line, up to 40 characters.
+A project's chats are kept in Crafter's `chats/` folder, one file per project, with each chat's agent, title, session id and turns (`Conversations/ChatStore.cs`). A new chat takes the first hired agent and is titled by its first prompt's first line, up to 40 characters. Each time a chat is kept, the store stamps when, as `touched`, so the home can list the chats talked in last; a chat kept before that has none until it is talked in again.
 
 A prompt is built from what was typed (`Conversations/Asking.cs`). An empty message with nothing attached is refused; so is one that opens with a `/command` that is not one of the project's skills, so an agent's own commands never run from Crafter. `@path` words that name a file or folder in the project become file mentions, and `/skill` words become the skills the prompt calls:
 
@@ -57,13 +57,33 @@ Closing Crafter withdraws what it rang and leaves its chats to the service. From
 
 Crafter keeps a single window (`Desktop/Summoning/Presence.cs`). The first `crafter` takes a lock file next to Overworld's sockets. Another one, like `crafter summon` from a notice, finds it taken: it leaves where to go in a summons file, lights `crafter-summon` on the [[Beacon]] and quits; the open window takes the summons and opens that chat, or just comes forward. Under `just dev` the names become `crafter-dev`, so a Crafter from the sources runs beside the installed one.
 
+## The home
+
+Crafter opens on its home, not inside a project: the home is simply no project chosen (`Workbench/WorkbenchViewModel.ShowsHome`). The house on top of the rail, or Ctrl+H, goes back to it; removing a project goes there too, and a summons from the [[Bell]] still opens straight on its chat.
+
+Opening the home **surveys** every project (`Home/HomeViewModel.SurveyAsync`, `ProjectViewModel.SurveyAsync`): its branch, its chats and its todos, without opening any chat's session. The page draws:
+
+- the **projects** as cards: icon, name, folder and branch, the last line said, and pills for the agents working, a chat **waiting on you**, the chats and the todos left. A click opens the project; the + on a card starts a chat in it;
+- **Add a project** and **Preferences**, the same modal and page as from the rail;
+- the **recent chats**, the six last touched across every project, newest first, each with how long ago; a click opens it in its project (`Home/RecentChatViewModel`).
+
+The pills follow the chats as they go: each chat summary tells the project when it starts working, is answered or waits, and the project tells the home. A chat waits on you while a question, a permission or a proposal is open in it (`ConversationViewModel.IsWaiting`), and stops when it is answered or the agent's reply ends.
+
+## The home's chat
+
+The home has a chat in a bubble, like [[Dye|Dye app]]'s: the Allay in the corner, opened with a click or Ctrl+J, for asking an agent to start a project, clone one or tidy them up. It is a disposable chat (a `ChatViewModel` over a `Lobby`, see [[How a chat works]]), never saved, that ends when Crafter closes.
+
+Its brief (`Sessions/HomeBrief.cs`) sets it in the projects root from the preferences, says what Crafter is and how to make a project there, its folder scaffolded, cloned or `git init`ed and then added with `add-project`, and hands it `crafter mcp`, every Crafter operation (`AppHost`). The reads are free; a write, like `add-project`, `edit-project` or `remove-project`, asks first. When the agent is done answering, the workbench lists the projects again (`WorkbenchViewModel.RelistAsync`), keeping the ones already shown, so what it added, renamed or removed is on the rail at once.
+
+Inside a project, Ctrl+J still opens the chat's background jobs; the bubble lives only on the home.
+
 ## The window
 
-From left to right (`web/src/main.tsx`): the **rail** of projects, the project's **chats**, searchable, the **chat** as one thread, or the project's page with its branch, summary and skills, and the **trail**: a slim strip of buttons for todos, axioms, skills and the chat's background jobs, each with its count, that opens a drawer beside the chat. Preferences take the whole window but the rail.
+From left to right (`web/src/main.tsx`): the **rail**, with the home on top and the projects under it, the project's **chats**, searchable, the **chat** as one thread, or the project's page with its branch, summary and skills, and the **trail**: a slim strip of buttons for todos, axioms, skills and the chat's background jobs, each with its count, that opens a drawer beside the chat. Preferences take the whole window but the rail.
 
 The chat reads as one thread (`@overworld/chat`'s message list): each reply hangs on a line in the agent's colour, its acts said in a sentence like "Read Program.cs · Edited Toolbox.cs", which opens to show each one. Only the latest entries are drawn at first; scrolling up brings back what was said before. The message box, with its mentions, pictures and queue, and the proposal cards are Crafter's own, plugged into the shared list (`web/src/chat/`).
 
-Ctrl+B hides the chats, Ctrl+Alt+B opens or closes the drawer and Ctrl+J opens the background jobs; Ctrl+T starts a chat, Ctrl+Tab moves between chats, Ctrl+1 to Ctrl+9 go to a project, and Ctrl+Shift+P lists them all.
+Ctrl+B hides the chats, Ctrl+Alt+B opens or closes the drawer and Ctrl+J opens the background jobs; Ctrl+T starts a chat, Ctrl+Tab moves between chats, Ctrl+H goes home, Ctrl+1 to Ctrl+9 go to a project, and Ctrl+Shift+P lists them all.
 
 ## The gate
 
@@ -79,12 +99,12 @@ Until a hired agent is ready, a gate covers the window (`Presentation/Gate/GateV
 - `show preferences`, `set projects root`;
 - `show library`, `link library`, `sync library`, `save skill`, `set default skill`, `list project skills`, `give skill`.
 
-The chat tools, the painting and Dye tools, the proposals and `show-picture` are only served to a chat's session. With no arguments, `overworld:crafter` opens the window; `overworld:crafter tools <folder>` serves a project's shared tools over stdio, and `overworld:crafter summon <folder> <chat>` opens a chat in the window, opening it if needed.
+The chat tools, the painting and Dye tools, the proposals and `show-picture` are only served to a chat's session. With no arguments, `overworld:crafter` opens the window; `overworld:crafter mcp` serves the operations above over stdio, as the home's chat uses them; `overworld:crafter tools <folder>` serves a project's shared tools over stdio, and `overworld:crafter summon <folder> <chat>` opens a chat in the window, opening it if needed.
 
 ## How the code is split
 
 - `Overworld.Apps.Crafter`: the logic, with no UI: projects, axioms, summaries, todos, the library, chats, the workshop, the toolbox and the operations. It references [[Allay]], [[Bedrock]], [[Bell]], [[Chest]] and `Overworld.Mcp`.
-- `Overworld.Apps.Crafter.Presentation`: the view models and highlighting; the timeline and Markdown come from `Overworld.Allay.Presentation`, and other apps only through [[Bedrock]]'s lending.
+- `Overworld.Apps.Crafter.Presentation`: the view models, the home's among them, and highlighting; the timeline and Markdown come from `Overworld.Allay.Presentation`, and other apps only through [[Bedrock]]'s lending.
 - `Overworld.Apps.Crafter.Desktop`: `Program.cs`, which wires it all with Claude Code and the lenders; `Summoning/Presence.cs`; and the page in `web/`, on the [[Web]] kit and `@overworld/chat`. It references the presentation of the apps that lend to it, `Overworld.Apps.Painting.Presentation` and `Overworld.Apps.Dye.Presentation`.
 
 The logic and the presentation each have a tests project.

@@ -45,6 +45,8 @@ If Glass can't be started, the app says `overworld-glass could not be started; r
 
 `Mirroring/Mirror.cs` mirrors C# view models to the page. It walks the root and everything it reaches and sends each object once, with an id, its type, its properties and its commands, each command with whether it can run now. It listens to `INotifyPropertyChanged` and `INotifyCollectionChanged`, so a changed property or list goes out on its own; `PageServer` gathers changes for 16 ms and sends them in one batch over a WebSocket.
 
+Only an object that notifies is sent once and referred to by `$ref`; any other, like a plain record, goes inline in its parent, so a view model the page finds by id, with `useObj` or `idOf`, must be an `ObservableObject`. Dates go as ISO 8601, which `new Date()` reads anywhere.
+
 The page answers on the same socket:
 
 | Message | What it does |

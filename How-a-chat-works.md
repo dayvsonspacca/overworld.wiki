@@ -39,7 +39,7 @@ Each chat is opened with `keep`.
 
 Crafter catches up when it opens one of its chats: if the service has turns Crafter hasn't kept, it adds them to the timeline and keeps them in its own `chats/` (`ConversationViewModel.CatchUpAsync`). So a reply that finished while Crafter was closed is there when you come back.
 
-**Disposable** chats, `keep` false, are never saved. When the last app watching one leaves, it ends. Dye and Painting open theirs through a `Lobby` (`src/Overworld.Allay/Visits`), which takes the first hired agent and its setup, opens the chat in the service with a fresh id, or right in the app when the service isn't there, and gives back a `Visit`: the agent's name and colour, the setup and the conversation. Their chat ends when the app closes.
+**Disposable** chats, `keep` false, are never saved. When the last app watching one leaves, it ends. Dye's, Painting's and the one on Crafter's home are disposable; they open theirs through a `Lobby` (`src/Overworld.Allay/Visits`), which takes the first hired agent and its setup, opens the chat in the service with a fresh id, or right in the app when the service isn't there, and gives back a `Visit`: the agent's name and colour, the setup and the conversation. Their chat ends when the app closes.
 
 ## Tools by command
 
@@ -51,10 +51,10 @@ ToolServer.Started(name, command, arguments, freeTools, patience)
 
 Claude Code gets it as a `stdio` entry in its `--mcp-config` (`Cli/McpConfig.cs`). Tools started by command don't need the app's window, so they keep working in a chat whose app is closed.
 
-- **Dye and Painting** hand their chat `overworld:dye mcp` and `overworld:painting mcp`, which serve every operation of the app (`AppHost`).
+- **Dye and Painting** hand their chat `overworld:dye mcp` and `overworld:painting mcp`, which serve every operation of the app (`AppHost`); **Crafter's home** hands its chat `crafter mcp` the same way, with no folder preset, so the agent names the project it works on.
 - **Crafter** hands each chat `crafter tools <folder>` (`Toolbox.ServeAsync`), an `McpHost` with the project's folder preset in every tool and the instructions for using them; a write that succeeds lights the `crafter` signal, so an open Crafter rebriefs its chats. Only `rename-chat` and the proposals stay on `crafter-chat`, the window's HTTP server, because they need the window.
 
-A server's free tools go to `--allowedTools`, as `mcp__<server>__<tool>`; any other tool asks first. Dye and Painting free their reads, like `list` and `show`, so the agent asks before it writes; Crafter frees all of its own.
+A server's free tools go to `--allowedTools`, as `mcp__<server>__<tool>`; any other tool asks first. Dye, Painting and Crafter's home free their reads, like `list` and `show`, so the agent asks before it writes; a Crafter project's chat frees all of its own.
 
 ## The Bell
 
@@ -85,14 +85,14 @@ On the page, the `@overworld/chat` package (`src/Overworld.Web/Chat`):
 
 - `MessageList`, the thread: each reply hangs on a line in the agent's colour, with its acts said in a sentence, like "Read Program.cs · Edited Toolbox.cs", that opens to show each one;
 - `PermissionCard` and `QuestionsCard`, to answer in the chat;
-- `Markdown` and `StreamingMarkdown`, with code that copies;
+- `Markdown` and `StreamingMarkdown`, with code blocks shown whole, highlighted with `lowlight` in the theme's `hljs` colours, that copy with one click;
 - `LoanView` and the item frames for what apps lend, a painting with its previous and next versions;
 - `ChatCards`, where an app plugs in cards for entries of its own, as Crafter does for its proposals;
 - `ChatBubble`, the chat in a corner.
 
 ## A chat in a bubble
 
-Dye and Painting put a `ChatViewModel` on their root view model and draw it with `ChatBubble`. The Allay sits in the window's corner in the agent's colour, sparkling while it works; a click or Ctrl+J opens the chat over the window, and Esc closes a spread loan, then the chat. Each app briefs it with its own `Brief` (`apps/Dye/Overworld.Apps.Dye/Agents/DyeBrief.cs`, `apps/Painting/Overworld.Apps.Painting/Agents/PaintingBrief.cs`): what the app is, that the chat ends when the app closes, how to use its tools, and a few suggestions to start with.
+Dye and Painting put a `ChatViewModel` on their root view model and draw it with `ChatBubble`; Crafter puts one on its home (`HomeViewModel.Chat`) and draws it only there. The Allay sits in the window's corner in the agent's colour, sparkling while it works; a click or Ctrl+J opens the chat over the window, and Esc closes a spread loan, then the chat. Each app briefs it with its own `Brief` (`apps/Dye/Overworld.Apps.Dye/Agents/DyeBrief.cs`, `apps/Painting/Overworld.Apps.Painting/Agents/PaintingBrief.cs`, `apps/Crafter/Overworld.Apps.Crafter/Sessions/HomeBrief.cs`): what the app is, that the chat ends when the app closes, how to use its tools, and a few suggestions to start with.
 
 The whole of it, in Dye's `Program.cs`:
 

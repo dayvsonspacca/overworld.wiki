@@ -75,7 +75,7 @@ A chat doesn't live in the app that shows it. `overworld:allay serve` runs Allay
 - **`Transcripts`**: the chats the service keeps, one file each under `chats/` in Allay's [[Chest]] folder.
 - **`Launcher`**: runs the command an app gave to bring its chat back, when its notice is opened.
 
-A chat is **kept** or **disposable**. A kept chat, like each of Crafter's, is saved by the service as it goes and caught up on when the app opens it again; a disposable one, like the chat in Dye or Painting, is never saved and ends when its app leaves. While no app watches a chat, a request in it rings the [[Bell]] from `allay`. When the service isn't running, an app begins the agent's session inside itself, as before. See [[How a chat works]].
+A chat is **kept** or **disposable**. A kept chat, like each of Crafter's, is saved by the service as it goes and caught up on when the app opens it again; a disposable one, like the chat in Dye, Painting or on Crafter's home, is never saved and ends when its app leaves. While no app watches a chat, a request in it rings the [[Bell]] from `allay`. When the service isn't running, an app begins the agent's session inside itself, as before. See [[How a chat works]].
 
 ## Visits
 
